@@ -38,12 +38,14 @@ typedef struct {
     int id;
     Address address;
     int rooms;
-    float area;
-    float price;
+    double area;
+    double price;
     int floor;
     Furnishing furnishing;
     Status status;
     Owner owner;
 } Apartment;
+
+int createApartment(Apartment listings[], int count);
 
 #endif

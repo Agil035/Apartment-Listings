@@ -1,19 +1,39 @@
 #include <stdio.h>
 #include "apartment.h"
+#include "input.h"
 
-int main() {
-    Apartment a;
+#define CAPACITY 100
 
-    a.id = 1;
-    a.rooms = 3;
-    a.area = 85.5;
-    a.price = 450.0;
-    a.floor = 5;
-    a.furnishing = FURNISHED;
-    a.status = AVAILABLE;
+void showMenu(void)
+{
+    printf("\nApartment Listings\n");
+    printf("1. Create a listing\n");
+    printf("2. Show listing count\n");
+    printf("0. Exit\n");
+}
 
-    printf("Apartment %d: %d rooms, %.1f m2, floor %d, price %.2f\n",
-           a.id, a.rooms, a.area, a.floor, a.price);
+int main(void)
+{
+    Apartment listings[CAPACITY];
+    int count = 0;
+    int choice;
 
-    return 0;
+    printf("Listings are kept only until you exit.\n");
+    while (1) {
+        showMenu();
+        if (!readInteger("Choice: ", 0, 2, &choice) || choice == 0) {
+            return 0;
+        }
+
+        if (choice == 2) {
+            printf("Total listings: %d\n", count);
+        } else if (count == CAPACITY) {
+            printf("The maximum of %d listings has been reached.\n", CAPACITY);
+        } else if (createApartment(listings, count)) {
+            count++;
+        } else {
+            printf("\nInput ended. The incomplete listing was discarded.\n");
+            return 0;
+        }
+    }
 }
