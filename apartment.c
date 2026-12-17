@@ -1,16 +1,74 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "apartment.h"
 #include "input.h"
 
-int idInUse(Apartment listings[], int count, int id)
+int growListings(ApartmentList *list)
+{
+    int i, newCapacity;
+    Apartment *larger;
+
+    if (list->capacity == 0) {
+        newCapacity = 10;
+    } else if (list->capacity > MAX_NUMBER / 2) {
+        /* There are only MAX_NUMBER possible positive listing IDs. */
+        newCapacity = MAX_NUMBER;
+    } else {
+        newCapacity = list->capacity * 2;
+    }
+
+    if (newCapacity <= list->capacity) {
+        return 0;
+    }
+    /* On a 32-bit system the byte count can overflow before malloc runs. */
+    if ((int)(newCapacity * sizeof(Apartment) / sizeof(Apartment)) != newCapacity) {
+        return 0;
+    }
+    larger = malloc(newCapacity * sizeof(Apartment));
+    if (larger == NULL) {
+        return 0;
+    }
+
+    /* Keep the original records until the larger array is ready. */
+    for (i = 0; i < list->count; i++) {
+        larger[i] = list->items[i];
+    }
+    free(list->items);
+    list->items = larger;
+    list->capacity = newCapacity;
+    return 1;
+}
+
+/* Return the matching array index, or -1 if the ID is missing. */
+int findById(Apartment listings[], int count, int id)
 {
     int i;
     for (i = 0; i < count; i++) {
         if (listings[i].id == id) {
-            return 1;
+            return i;
         }
     }
-    return 0;
+    return -1;
+}
+
+void printApartment(Apartment *listing)
+{
+    char furnishing[][24] = {"Furnished", "Partially furnished", "Unfurnished"};
+    char status[][12] = {"Available", "Rented", "Reserved"};
+
+    printf("\nApartment %d\n", listing->id);
+    printf("Street: %s\n", listing->address.street);
+    printf("City: %s\n", listing->address.city);
+    printf("District: %s\n", listing->address.district);
+    printf("ZIP code: %s\n", listing->address.zip);
+    printf("Rooms: %d\n", listing->rooms);
+    printf("Area: %.2f m2\n", listing->area);
+    printf("Price: %.2f\n", listing->price);
+    printf("Floor: %d\n", listing->floor);
+    printf("Furnishing: %s\n", furnishing[listing->furnishing]);
+    printf("Status: %s\n", status[listing->status]);
+    printf("Owner: %s\n", listing->owner.name);
+    printf("Phone: %s\n", listing->owner.phone);
 }
 
 int readAddress(Address *address)
@@ -51,7 +109,7 @@ int readDetails(Apartment *listing)
 int readNewId(Apartment listings[], int count, int *id)
 {
     while (readInteger("Listing ID: ", 1, MAX_NUMBER, id)) {
-        if (!idInUse(listings, count, *id)) {
+        if (findById(listings, count, *id) == -1) {
             return 1;
         }
         printf("That ID is already in use. Choose another ID.\n");

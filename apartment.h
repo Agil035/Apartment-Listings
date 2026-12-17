@@ -46,6 +46,15 @@ typedef struct {
     Owner owner;
 } Apartment;
 
+typedef struct {
+    Apartment *items;
+    int count;
+    int capacity;
+} ApartmentList;
+
+int growListings(ApartmentList *list);
+int findById(Apartment listings[], int count, int id);
+void printApartment(Apartment *listing);
 int createApartment(Apartment listings[], int count);
 
 #endif
