@@ -37,7 +37,6 @@ void runMenu(ApartmentList *list)
 {
     int choice;
 
-    printf("New listings are kept only until you exit.\n");
     while (1) {
         showMenu();
         if (!readInteger("Choice: ", 0, 3, &choice) || choice == 0) {
@@ -50,11 +49,16 @@ void runMenu(ApartmentList *list)
             lookUpApartment(list);
         } else if (list->count == list->capacity && !growListings(list)) {
             printf("Cannot allocate space for another listing.\n");
-        } else if (createApartment(list->items, list->count)) {
-            list->count++;
-        } else {
+        } else if (!createApartment(list->items, list->count)) {
             printf("\nInput ended. The incomplete listing was discarded.\n");
             return;
+        } else if (saveNewListing(list)) {
+            Apartment *item = &list->items[list->count];
+            list->count++;
+            printf("Added apartment %d: %d rooms, %.2f m2, floor %d, price %.2f\n",
+                   item->id, item->rooms, item->area, item->floor, item->price);
+        } else {
+            printf("Listing not added.\n");
         }
     }
 }

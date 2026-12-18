@@ -2,6 +2,9 @@
 #include "storage.h"
 #include "input.h"
 
+#define DATA_FILE "apartments.txt"
+#define BACKUP_FILE "apartments.bak"
+
 /* Each field occupies one line. Accept both Windows and Unix line endings. */
 int readField(FILE *file, char text[], int size)
 {
@@ -103,10 +106,10 @@ int readListings(FILE *file, ApartmentList *list)
 int loadListings(ApartmentList *list)
 {
     int success;
-    FILE *file = fopen("apartments.txt", "rb");
+    FILE *file = fopen(DATA_FILE, "rb");
     if (file == NULL) {
         /* Create a missing file without truncating an existing one. */
-        file = fopen("apartments.txt", "a+b");
+        file = fopen(DATA_FILE, "a+b");
     }
     if (file == NULL) {
         return 0;
@@ -117,4 +120,69 @@ int loadListings(ApartmentList *list)
         return 0;
     }
     return success;
+}
+
+/* Match readApartment's field order and its menu choices numbered 1 to 3. */
+int writeApartment(FILE *file, Apartment *item)
+{
+    if (fprintf(file, "%d\n%s\n%s\n%s\n%s\n", item->id,
+                item->address.street, item->address.city,
+                item->address.district, item->address.zip) < 0) {
+        return 0;
+    }
+    if (fprintf(file, "%d\n%.2f\n%.2f\n%d\n%d\n%d\n",
+                item->rooms, item->area, item->price, item->floor,
+                item->furnishing + 1, item->status + 1) < 0) {
+        return 0;
+    }
+    return fprintf(file, "%s\n%s\n", item->owner.name, item->owner.phone) >= 0;
+}
+
+int writeAndClose(FILE *file, Apartment items[], int count)
+{
+    int i, success;
+
+    success = fprintf(file, "%d\n", count) >= 0;
+    for (i = 0; i < count && success; i++) {
+        success = writeApartment(file, &items[i]);
+    }
+    /* Buffered writes can fail when the file is closed. */
+    if (fclose(file) != 0) {
+        return 0;
+    }
+    return success;
+}
+
+int saveNewListing(ApartmentList *list)
+{
+    FILE *file;
+
+    /* The new listing is at items[count] until the save succeeds. */
+    if (list->count > 0) {
+        file = fopen(BACKUP_FILE, "w");
+        if (file == NULL || !writeAndClose(file, list->items, list->count)) {
+            printf("Cannot create apartments.bak. The data file was left unchanged.\n");
+            return 0;
+        }
+    }
+
+    file = fopen(DATA_FILE, "w");
+    if (file == NULL) {
+        printf("Cannot open apartments.txt for writing. Check file permissions.\n");
+        return 0;
+    }
+    if (writeAndClose(file, list->items, list->count + 1)) {
+        return 1;
+    }
+
+    /* A failed write can leave a partial file. Restore the old records. */
+    printf("Cannot save apartments.txt. Check available disk space.\n");
+    file = fopen(DATA_FILE, "w");
+    if (file == NULL || !writeAndClose(file, list->items, list->count)) {
+        printf("Could not restore apartments.txt.\n");
+        if (list->count > 0) {
+            printf("The previous listings are in apartments.bak.\n");
+        }
+    }
+    return 0;
 }

@@ -132,9 +132,7 @@ int createApartment(Apartment listings[], int count)
         return 0;
     }
 
-    /* Only a completed listing belongs in the array. */
+    /* The caller saves this record before counting it. */
     listings[count] = listing;
-    printf("Added apartment %d: %d rooms, %.2f m2, floor %d, price %.2f\n",
-           listing.id, listing.rooms, listing.area, listing.floor, listing.price);
     return 1;
 }
