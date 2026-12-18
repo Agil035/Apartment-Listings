@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "apartment.h"
 #include "input.h"
+#include "storage.h"
 
 void showMenu(void)
 {
@@ -36,7 +37,7 @@ void runMenu(ApartmentList *list)
 {
     int choice;
 
-    printf("Listings are kept only until you exit.\n");
+    printf("New listings are kept only until you exit.\n");
     while (1) {
         showMenu();
         if (!readInteger("Choice: ", 0, 3, &choice) || choice == 0) {
@@ -65,6 +66,11 @@ int main(void)
     list.count = 0;
     list.capacity = 0;
 
+    if (!loadListings(&list)) {
+        printf("Could not load apartments.txt. Check file access and listing data.\n");
+        free(list.items);
+        return 1;
+    }
     runMenu(&list);
     free(list.items);
     return 0;
